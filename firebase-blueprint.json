@@ -1,0 +1,160 @@
+{
+  "entities": {
+    "GeneratedFilm": {
+      "title": "GeneratedFilm",
+      "description": "A bespoke AI-generated Canvas 2D motion-graphics film saved to the user's persistent library.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "description": "Authenticated Firebase UID of the film creator.",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "title": {
+          "type": "string",
+          "description": "Display title of the generated motion-graphics film.",
+          "minLength": 1,
+          "maxLength": 140
+        },
+        "sourcePrompt": {
+          "type": "string",
+          "description": "Original user prompt used to direct the film.",
+          "minLength": 1,
+          "maxLength": 3000
+        },
+        "visualConcept": {
+          "type": "string",
+          "description": "Art direction and bespoke scene concept summary.",
+          "maxLength": 1000
+        },
+        "aspect": {
+          "type": "string",
+          "description": "Canvas aspect ratio.",
+          "enum": ["16:9", "9:16", "1:1"],
+          "maxLength": 8
+        },
+        "language": {
+          "type": "string",
+          "description": "Primary film language.",
+          "enum": ["id", "en"],
+          "maxLength": 4
+        },
+        "grammarId": {
+          "type": "string",
+          "description": "Selected animation grammar identifier.",
+          "maxLength": 64
+        },
+        "styleId": {
+          "type": "string",
+          "description": "Optional style recipe override ID (empty string if bespoke AI palette).",
+          "maxLength": 64
+        },
+        "palette": {
+          "type": "array",
+          "description": "Four hex color strings: [background, surface, primaryAccent, secondaryAccent]."
+        },
+        "narrationMode": {
+          "type": "string",
+          "description": "Audio narration mode.",
+          "enum": ["narrated", "music-only"],
+          "maxLength": 16
+        },
+        "voiceName": {
+          "type": "string",
+          "description": "Selected Gemini TTS voice persona.",
+          "enum": ["Kore", "Puck", "Charon", "Fenrir", "Zephyr"],
+          "maxLength": 16
+        },
+        "enableSynthAudio": {
+          "type": "boolean",
+          "description": "Whether soft ambient background music is enabled for this film."
+        },
+        "hasNarrationAudio": {
+          "type": "boolean",
+          "description": "Whether narrator voice tracks have been synthesized and linked to this film."
+        },
+        "targetDurationSec": {
+          "type": "number",
+          "description": "Requested target duration in seconds (15 to 115)."
+        },
+        "totalDurationSec": {
+          "type": "number",
+          "description": "Actual sum of beat durations in seconds."
+        },
+        "beatCount": {
+          "type": "number",
+          "description": "Number of beats in the film (1 to 24)."
+        },
+        "watermarkText": {
+          "type": "string",
+          "description": "Optional bottom-right watermark text.",
+          "maxLength": 64
+        },
+        "isAiGenerated": {
+          "type": "boolean",
+          "description": "Whether the film uses a bespoke AI Canvas/3D renderScript."
+        },
+        "renderMode": {
+          "type": "string",
+          "description": "Optional rendering engine mode ('2d' Canvas 2D or '3d' Three.js Low-Poly).",
+          "enum": ["2d", "3d"],
+          "maxLength": 8
+        },
+        "scene3dConfig": {
+          "type": "object",
+          "description": "Optional 3D scene and HUD configuration (worldPreset, artStyle, showStepBadge, subtitleStyle, showVisualAids, cameraMotion)."
+        },
+        "renderScript": {
+          "type": "string",
+          "description": "Bespoke deterministic Canvas 2D or Three.js 3D JavaScript function body.",
+          "maxLength": 60000
+        },
+        "beats": {
+          "type": "array",
+          "description": "Ordered storyboard beats array (max 24 beats)."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the film was first saved."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the film was last updated."
+        }
+      },
+      "required": [
+        "ownerId",
+        "title",
+        "sourcePrompt",
+        "visualConcept",
+        "aspect",
+        "language",
+        "grammarId",
+        "styleId",
+        "palette",
+        "narrationMode",
+        "voiceName",
+        "targetDurationSec",
+        "totalDurationSec",
+        "beatCount",
+        "watermarkText",
+        "isAiGenerated",
+        "renderScript",
+        "beats",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/films/{filmId}": {
+      "schema": {
+        "$ref": "#/entities/GeneratedFilm"
+      },
+      "description": "Private library of bespoke generated motion-graphics films scoped per ownerId."
+    }
+  }
+}

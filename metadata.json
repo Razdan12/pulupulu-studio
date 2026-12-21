@@ -1,0 +1,6 @@
+{
+  "name": "Pulupulu Motion Analyzer & GSAP Studio",
+  "description": "Dashboard analisa interaktif repositori Alucard0x1/pulupulu-motion dengan katalog 57 resep gaya seni, 9 grammar film, prompt builder 41 template, dan sandbox preview animasi HTML + GSAP.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

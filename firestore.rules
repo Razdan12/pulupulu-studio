@@ -1,0 +1,159 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global Safety Net (Default Deny)
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Hardened Global Primitives
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidScene3dConfig(cfg) {
+      return cfg is map
+        && cfg.keys().hasOnly([
+          'worldPreset', 'artStyle', 'showStepBadge', 'subtitleStyle', 'showVisualAids', 'cameraMotion'
+        ])
+        && (!('worldPreset' in cfg) || (cfg.worldPreset is string && cfg.worldPreset in ['auto', 'nature-farm', 'clean-studio', 'lowpoly-city', 'cosmos']))
+        && (!('artStyle' in cfg) || (cfg.artStyle is string && cfg.artStyle in ['realistic', 'low-poly', 'claymation', 'cel-shaded', 'isometric-diorama', 'puffy-cute']))
+        && (!('showStepBadge' in cfg) || cfg.showStepBadge is bool)
+        && (!('subtitleStyle' in cfg) || (cfg.subtitleStyle is string && cfg.subtitleStyle in ['shorts-bold', 'editorial-bar']))
+        && (!('showVisualAids' in cfg) || cfg.showVisualAids is bool)
+        && (!('cameraMotion' in cfg) || (cfg.cameraMotion is string && cfg.cameraMotion in ['dynamic', 'gentle', 'static']));
+    }
+
+    function isValidFilm(data) {
+      return data.keys().hasAll([
+          'ownerId', 'title', 'sourcePrompt', 'visualConcept', 'aspect',
+          'language', 'grammarId', 'styleId', 'palette', 'narrationMode',
+          'voiceName', 'targetDurationSec', 'totalDurationSec', 'beatCount',
+          'watermarkText', 'isAiGenerated', 'renderScript', 'beats',
+          'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'title', 'sourcePrompt', 'visualConcept', 'aspect',
+          'language', 'grammarId', 'styleId', 'palette', 'narrationMode',
+          'voiceName', 'enableSynthAudio', 'hasNarrationAudio',
+          'targetDurationSec', 'totalDurationSec', 'beatCount',
+          'watermarkText', 'isAiGenerated', 'renderMode', 'scene3dConfig',
+          'renderScript', 'beats',
+          'createdAt', 'updatedAt'
+        ])
+        && data.ownerId is string
+        && isValidId(data.ownerId)
+        && data.ownerId == request.auth.uid
+        && data.title is string
+        && data.title.size() >= 1
+        && data.title.size() <= 140
+        && data.sourcePrompt is string
+        && data.sourcePrompt.size() >= 1
+        && data.sourcePrompt.size() <= 3000
+        && data.visualConcept is string
+        && data.visualConcept.size() <= 1000
+        && data.aspect is string
+        && data.aspect.size() <= 8
+        && data.aspect in ['16:9', '9:16', '1:1']
+        && data.language is string
+        && data.language.size() <= 4
+        && data.language in ['id', 'en']
+        && data.grammarId is string
+        && data.grammarId.size() <= 64
+        && data.styleId is string
+        && data.styleId.size() <= 64
+        && data.palette is list
+        && data.palette.size() == 4
+        && data.palette[0] is string
+        && data.palette[0].size() <= 16
+        && data.palette[1] is string
+        && data.palette[1].size() <= 16
+        && data.palette[2] is string
+        && data.palette[2].size() <= 16
+        && data.palette[3] is string
+        && data.palette[3].size() <= 16
+        && data.narrationMode is string
+        && data.narrationMode.size() <= 16
+        && data.narrationMode in ['narrated', 'music-only']
+        && data.voiceName is string
+        && data.voiceName.size() <= 16
+        && data.voiceName in ['Kore', 'Puck', 'Charon', 'Fenrir', 'Zephyr']
+        && (!('enableSynthAudio' in data) || data.enableSynthAudio is bool)
+        && (!('hasNarrationAudio' in data) || data.hasNarrationAudio is bool)
+        && data.targetDurationSec is number
+        && data.targetDurationSec >= 15
+        && data.targetDurationSec <= 115
+        && data.totalDurationSec is number
+        && data.totalDurationSec >= 1
+        && data.totalDurationSec <= 180
+        && data.beatCount is number
+        && data.beatCount >= 1
+        && data.beatCount <= 24
+        && data.watermarkText is string
+        && data.watermarkText.size() <= 64
+        && data.isAiGenerated is bool
+        && (!('renderMode' in data) || (data.renderMode is string && data.renderMode in ['2d', '3d']))
+        && (!('scene3dConfig' in data) || isValidScene3dConfig(data.scene3dConfig))
+        && data.renderScript is string
+        && data.renderScript.size() <= 60000
+        && data.beats is list
+        && data.beats.size() >= 1
+        && data.beats.size() <= 24
+        && data.beats[0] is map
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    match /films/{filmId} {
+      allow get: if isSignedIn()
+        && isValidId(filmId)
+        && existing().ownerId == request.auth.uid;
+
+      allow list: if isSignedIn()
+        && resource.data.ownerId == request.auth.uid;
+
+      allow create: if isVerifiedUser()
+        && isValidId(filmId)
+        && isValidFilm(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isVerifiedUser()
+        && isValidId(filmId)
+        && isValidFilm(incoming())
+        && existing().ownerId == request.auth.uid
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'title', 'sourcePrompt', 'visualConcept', 'aspect', 'language',
+          'grammarId', 'styleId', 'palette', 'narrationMode', 'voiceName',
+          'enableSynthAudio', 'hasNarrationAudio',
+          'targetDurationSec', 'totalDurationSec', 'beatCount', 'watermarkText',
+          'isAiGenerated', 'renderMode', 'scene3dConfig',
+          'renderScript', 'beats', 'updatedAt'
+        ]);
+
+      allow delete: if isVerifiedUser()
+        && isValidId(filmId)
+        && existing().ownerId == request.auth.uid;
+    }
+  }
+}
